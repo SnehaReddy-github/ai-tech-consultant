@@ -1,0 +1,195 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task 2 — Inbox Agent</title>
+  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <div class="max-w-7xl mx-auto p-6 space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+      <div>
+        <h1 class="text-2xl font-bold">Inbox Agent <span class="text-xs font-medium bg-sky-100 text-sky-800 px-2 py-1 rounded">Task 2 · TypeScript · Port 8002</span></h1>
+        <p class="text-sm text-slate-600">Classifies emails, calls Task 1 Knowledge Brain API, learns from human edits & tracks 20-approval autonomy</p>
+      </div>
+      <div id="promptBadge" class="text-xs bg-slate-800 text-white px-3 py-1.5 rounded">Prompt: v1.0</div>
+    </header>
+
+    <!-- 20-Approval Autonomy Tracker -->
+    <section class="bg-white p-4 rounded-xl border shadow-sm">
+      <h2 class="text-xs font-semibold uppercase text-slate-500 mb-3">20-Consecutive-Approval Autonomy Status (Per Category)</h2>
+      <div id="autonomyGrid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 text-xs"></div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: 50-Email Queue -->
+      <aside class="lg:col-span-4 bg-white rounded-xl border shadow-sm p-4 space-y-3 max-h-[75vh] overflow-y-auto">
+        <div class="flex justify-between items-center">
+          <h2 class="font-semibold text-sm">Customer Inbox (50 Dataset)</h2>
+          <select id="catFilter" onchange="renderList()" class="border rounded px-2 py-1 text-xs">
+            <option value="all">All Categories</option>
+            <option value="how_to">how_to</option>
+            <option value="troubleshooting">troubleshooting</option>
+            <option value="project_request">project_request</option>
+            <option value="refund_cancellation">refund_cancellation</option>
+            <option value="complaint">complaint</option>
+            <option value="quote_request">quote_request</option>
+            <option value="follow_up">follow_up</option>
+          </select>
+        </div>
+        <div id="emailList" class="space-y-2"></div>
+      </aside>
+
+      <!-- Right: Workspace -->
+      <main class="lg:col-span-8 bg-white rounded-xl border shadow-sm p-6 space-y-4">
+        <div id="detailEmpty" class="text-sm text-slate-500 py-12 text-center">Select an email on the left to classify, query Knowledge Brain, and review the draft.</div>
+        <div id="detailPane" class="hidden space-y-4">
+          <div class="flex flex-wrap justify-between items-start gap-2 border-b pb-3">
+            <div>
+              <div class="text-xs text-slate-500" id="detailMeta"></div>
+              <h3 class="text-lg font-bold" id="detailSubject"></h3>
+            </div>
+            <button onclick="runDraft()" id="draftBtn" class="bg-indigo-600 text-white text-xs px-4 py-2 rounded-lg hover:bg-indigo-700 font-medium">Generate / Refresh Draft</button>
+          </div>
+
+          <div class="bg-slate-50 p-3 rounded-lg border text-sm whitespace-pre-line" id="detailBody"></div>
+
+          <div id="kbEvidenceBox" class="hidden p-3 rounded-lg border bg-sky-50/60 border-sky-200 text-xs space-y-1"></div>
+
+          <div id="draftArea" class="hidden space-y-3">
+            <div class="flex justify-between items-center">
+              <label class="text-xs font-semibold uppercase text-slate-600">Suggested Reply (Editable)</label>
+              <span id="draftStats" class="text-[11px] text-slate-500"></span>
+            </div>
+            <textarea id="replyEditor" rows="7" class="w-full border rounded-lg p-3 text-sm focus:ring-2 focus:ring-indigo-500"></textarea>
+            <input id="reviewerNote" type="text" placeholder="Optional feedback note (e.g., shortened tone, added policy link)..." class="w-full border rounded px-3 py-1.5 text-xs" />
+            <div class="flex flex-wrap gap-2">
+              <button onclick="submitReview('approve')" class="bg-emerald-600 text-white text-xs px-4 py-2 rounded-lg hover:bg-emerald-700 font-medium">Approve & Send Unedited (+1 Streak)</button>
+              <button onclick="submitReview('edit')" class="bg-amber-600 text-white text-xs px-4 py-2 rounded-lg hover:bg-amber-700 font-medium">Save Edit & Send (Resets Streak)</button>
+              <button onclick="submitReview('reject')" class="bg-rose-600 text-white text-xs px-4 py-2 rounded-lg hover:bg-rose-700 font-medium">Reject Draft</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    let appState = null;
+    let selectedId = null;
+
+    async function fetchState() {
+      const res = await fetch('/api/state');
+      appState = await res.json();
+      document.getElementById('promptBadge').textContent = `Active Prompt: ${appState.active_prompt_version}`;
+      renderAutonomy();
+      renderList();
+      if (selectedId) renderDetail();
+    }
+
+    function renderAutonomy() {
+      const grid = document.getElementById('autonomyGrid');
+      grid.innerHTML = Object.values(appState.autonomy).map(c => `
+        <div class="p-2.5 rounded-lg border ${c.autonomous_enabled ? 'bg-emerald-50 border-emerald-300' : c.safety_locked ? 'bg-rose-50/50 border-rose-200' : 'bg-slate-50'}">
+          <div class="font-semibold truncate">${c.category}</div>
+          <div class="mt-1 text-[11px]">Streak: <strong>${c.consecutive_unedited_approvals}/20</strong></div>
+          <div class="text-[10px] text-slate-500 mt-0.5">${c.safety_locked ? 'Human-Gated (Safety)' : c.autonomous_enabled ? 'AUTO-SEND ACTIVE' : 'Review Required'}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderList() {
+      const filter = document.getElementById('catFilter').value;
+      const list = document.getElementById('emailList');
+      const items = appState.emails.filter(e => {
+        const cat = e.classification?.category || e.expected_category;
+        return filter === 'all' || cat === filter;
+      });
+      list.innerHTML = items.map(e => {
+        const cat = e.classification?.category || e.expected_category || 'unclassified';
+        const badgeColor = e.status === 'sent' ? 'bg-emerald-100 text-emerald-800' : e.status === 'drafted' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700';
+        return `
+          <div onclick="selectEmail('${e.id}')" class="p-2.5 rounded-lg border cursor-pointer hover:border-indigo-400 ${selectedId === e.id ? 'border-indigo-600 bg-indigo-50/40' : ''}">
+            <div class="flex justify-between text-[11px]">
+              <span class="font-mono font-semibold">${e.id}</span>
+              <span class="px-1.5 py-0.5 rounded ${badgeColor}">${e.status}</span>
+            </div>
+            <div class="font-medium text-xs mt-1 truncate">${e.subject}</div>
+            <div class="text-[11px] text-slate-500 truncate">${e.sender} · ${cat}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectEmail(id) {
+      selectedId = id;
+      renderList();
+      renderDetail();
+    }
+
+    function renderDetail() {
+      const e = appState.emails.find(x => x.id === selectedId);
+      if (!e) return;
+      document.getElementById('detailEmpty').classList.add('hidden');
+      document.getElementById('detailPane').classList.remove('hidden');
+      document.getElementById('detailMeta').textContent = `${e.id} · From: ${e.sender} · Status: ${e.status.toUpperCase()}`;
+      document.getElementById('detailSubject').textContent = e.subject;
+      document.getElementById('detailBody').textContent = e.body;
+
+      const kbBox = document.getElementById('kbEvidenceBox');
+      if (e.kb_result) {
+        kbBox.classList.remove('hidden');
+        const srcs = (e.kb_result.sources || []).map(s => `<a href="${s.url}" target="_blank" class="underline text-indigo-700">${s.title}</a>`).join(', ') || 'None';
+        kbBox.innerHTML = `
+          <div><strong>Classification:</strong> ${e.classification?.category} (Risk: ${e.classification?.risk_level})</div>
+          <div><strong>Task 1 Knowledge Brain (${e.kb_result.status}):</strong> ${e.kb_result.answer}</div>
+          <div><strong>Cited Sources:</strong> ${srcs}</div>
+        `;
+      } else {
+        kbBox.classList.add('hidden');
+      }
+
+      const draftArea = document.getElementById('draftArea');
+      if (e.draft) {
+        draftArea.classList.remove('hidden');
+        document.getElementById('replyEditor').value = e.final_sent_reply || e.draft.suggested_reply;
+        document.getElementById('draftStats').textContent = `Prompt ${e.prompt_version} · ${e.latency_ms}ms · $${e.cost_usd} · ${e.draft.safety_notes}`;
+      } else {
+        draftArea.classList.add('hidden');
+      }
+    }
+
+    async function runDraft() {
+      if (!selectedId) return;
+      const btn = document.getElementById('draftBtn');
+      btn.disabled = true;
+      btn.textContent = 'Querying KB & Drafting...';
+      try {
+        const res = await fetch(`/api/emails/${selectedId}/process`, { method: 'POST' });
+        if (!res.ok) throw new Error(await res.text());
+        await fetchState();
+      } catch (err) {
+        alert('Error: ' + err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate / Refresh Draft';
+      }
+    }
+
+    async function submitReview(action) {
+      if (!selectedId) return;
+      const final_reply = document.getElementById('replyEditor').value.trim();
+      const reviewer_note = document.getElementById('reviewerNote').value.trim();
+      await fetch(`/api/emails/${selectedId}/review`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action, final_reply, reviewer_note })
+      });
+      await fetchState();
+    }
+
+    fetchState();
+  </script>
+</body>
+</html>

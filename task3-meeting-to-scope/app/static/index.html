@@ -1,0 +1,244 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task 3 — Meeting to Scope of Work</title>
+  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <div class="max-w-7xl mx-auto p-6 space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+      <div>
+        <h1 class="text-2xl font-bold">Meeting to Scope of Work <span class="text-xs font-medium bg-purple-100 text-purple-800 px-2 py-1 rounded">Task 3 · Multi-Agent · Port 8003</span></h1>
+        <p class="text-sm text-slate-600">5-Agent Orchestration · Task 1 Feasibility Check · Baseline Scope-Diff · Human Approval Gate</p>
+      </div>
+      <a href="/docs" target="_blank" class="text-xs bg-slate-800 text-white px-3 py-1.5 rounded hover:bg-slate-700">API Docs</a>
+    </header>
+
+    <!-- Input Panel -->
+    <section class="bg-white p-6 rounded-xl border shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-semibold text-lg">1. Process Client Meeting Transcript</h2>
+        <div class="flex flex-wrap gap-2" id="sampleBtns"></div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <input id="projectId" type="text" value="metro-home-services" placeholder="Project ID (same ID links follow-ups)" class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="projectName" type="text" value="Metro Home Services Directory" placeholder="Project Name" class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="meetingLabel" type="text" value="Meeting A — Discovery Call" placeholder="Meeting Label" class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="hourlyRate" type="number" value="85" placeholder="Hourly Rate ($)" class="border rounded-lg px-3 py-2 text-sm" />
+      </div>
+
+      <textarea id="transcriptBox" rows="7" placeholder="Paste meeting transcript here or click one of the sample transcript buttons above..." class="w-full border rounded-lg p-3 text-sm font-mono"></textarea>
+
+      <button onclick="runAgents()" id="runBtn" class="bg-purple-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-purple-800">Run 5-Agent Scope & Estimate Pipeline</button>
+    </section>
+
+    <!-- Output Workspace -->
+    <section id="resultSection" class="hidden space-y-6">
+      <!-- Approval Banner -->
+      <div id="approvalBanner" class="p-4 rounded-xl border flex flex-wrap items-center justify-between gap-4"></div>
+
+      <!-- Baseline Diff Card (shown on follow-ups) -->
+      <div id="diffCard" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-5 space-y-3"></div>
+
+      <!-- Requirements + Task 1 Feasibility -->
+      <div class="bg-white p-6 rounded-xl border shadow-sm space-y-3">
+        <h3 class="font-semibold text-base">2. Extracted Requirements & Task 1 Product Feasibility</h3>
+        <div id="reqTable" class="space-y-2 text-xs"></div>
+      </div>
+
+      <!-- Hour Estimates -->
+      <div class="bg-white p-6 rounded-xl border shadow-sm space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="font-semibold text-base">3. Developer Task Breakdown & Effort Estimates</h3>
+          <span id="estimateSummary" class="text-sm font-bold text-purple-800"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b bg-slate-100">
+                <th class="p-2">Task</th>
+                <th class="p-2">Req</th>
+                <th class="p-2">Category</th>
+                <th class="p-2">Low</th>
+                <th class="p-2">Likely</th>
+                <th class="p-2">High</th>
+                <th class="p-2">Reasoning & Assumptions</th>
+              </tr>
+            </thead>
+            <tbody id="estBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Scope & Proposal -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-xl border shadow-sm space-y-2">
+          <h3 class="font-semibold text-base">4. Structured Scope of Work</h3>
+          <pre id="scopeJson" class="text-xs bg-slate-50 p-3 rounded border overflow-x-auto whitespace-pre-wrap max-h-96"></pre>
+        </div>
+        <div class="bg-white p-6 rounded-xl border shadow-sm space-y-2">
+          <h3 class="font-semibold text-base">5. Client-Ready Proposal Draft</h3>
+          <pre id="proposalText" class="text-xs bg-slate-50 p-3 rounded border overflow-x-auto whitespace-pre-wrap max-h-96 font-sans"></pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let sampleTranscripts = [];
+    let currentProjectId = null;
+    let currentVersion = null;
+
+    async function init() {
+      const res = await fetch('/api/sample-transcripts');
+      const data = await res.json();
+      sampleTranscripts = data.transcripts || [];
+      const container = document.getElementById('sampleBtns');
+      container.innerHTML = sampleTranscripts.map((t, idx) => `
+        <button onclick="loadSample(${idx})" class="text-xs bg-slate-100 hover:bg-slate-200 border px-3 py-1.5 rounded font-medium">Load ${t.filename}</button>
+      `).join('');
+      if (sampleTranscripts.length > 0) loadSample(0);
+    }
+
+    function loadSample(idx) {
+      const t = sampleTranscripts[idx];
+      if (!t) return;
+      document.getElementById('transcriptBox').value = t.content;
+      if (t.filename.includes('meeting_a')) {
+        document.getElementById('projectId').value = 'metro-home-services';
+        document.getElementById('projectName').value = 'Metro Home Services Directory';
+        document.getElementById('meetingLabel').value = 'Meeting A — Discovery Call';
+      } else if (t.filename.includes('meeting_b')) {
+        document.getElementById('projectId').value = 'nordic-gear-portal';
+        document.getElementById('projectName').value = 'Nordic Gear Supplier Portal';
+        document.getElementById('meetingLabel').value = 'Meeting B — E-Commerce Workflow';
+      } else if (t.filename.includes('meeting_c')) {
+        document.getElementById('projectId').value = 'metro-home-services';
+        document.getElementById('projectName').value = 'Metro Home Services Directory';
+        document.getElementById('meetingLabel').value = 'Meeting C — Follow-Up Scope Revision';
+      }
+    }
+
+    async function runAgents() {
+      const btn = document.getElementById('runBtn');
+      btn.disabled = true;
+      btn.textContent = 'Running 5 Agents + Checking Task 1 KB...';
+      try {
+        const payload = {
+          project_id: document.getElementById('projectId').value.trim(),
+          project_name: document.getElementById('projectName').value.trim(),
+          meeting_label: document.getElementById('meetingLabel').value.trim(),
+          transcript: document.getElementById('transcriptBox').value.trim(),
+          hourly_rate_usd: parseFloat(document.getElementById('hourlyRate').value || '85')
+        };
+        const res = await fetch('/api/projects/analyze', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        renderVersion(data.project.project_id, data.latest_version);
+      } catch (err) {
+        alert('Pipeline error: ' + err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Run 5-Agent Scope & Estimate Pipeline';
+      }
+    }
+
+    function renderVersion(projectId, v) {
+      currentProjectId = projectId;
+      currentVersion = v.version;
+      document.getElementById('resultSection').classList.remove('hidden');
+
+      const banner = document.getElementById('approvalBanner');
+      if (v.approved) {
+        banner.className = 'p-4 rounded-xl border bg-emerald-50 border-emerald-300 flex flex-wrap items-center justify-between gap-4';
+        banner.innerHTML = `<div class="text-sm font-semibold text-emerald-900">APPROVED BASELINE (v${v.version}) · Approved by ${v.approved_by} · Latency: ${v.latency_ms}ms · Cost: $${v.cost_usd}</div><span class="text-xs bg-emerald-600 text-white px-3 py-1 rounded">Ready for Client Delivery</span>`;
+      } else {
+        banner.className = 'p-4 rounded-xl border bg-rose-50 border-rose-300 flex flex-wrap items-center justify-between gap-4';
+        banner.innerHTML = `
+          <div class="text-sm font-semibold text-rose-900">DRAFT v${v.version} — BLOCKED FROM CLIENT UNTIL HUMAN APPROVAL · Latency: ${v.latency_ms}ms · Cost: $${v.cost_usd}</div>
+          <div class="flex gap-2">
+            <input id="reviewerInput" type="text" value="Senior Consultant" class="border rounded px-2 py-1 text-xs" />
+            <button onclick="approveCurrent()" class="bg-emerald-600 text-white text-xs px-4 py-1.5 rounded font-medium hover:bg-emerald-700">Approve as Baseline</button>
+          </div>
+        `;
+      }
+
+      const diffCard = document.getElementById('diffCard');
+      if (v.diff_from_baseline) {
+        diffCard.classList.remove('hidden');
+        diffCard.innerHTML = `
+          <h3 class="font-bold text-sm text-amber-900">Scope Comparison vs. Approved Baseline v${v.diff_from_baseline.baseline_version}</h3>
+          <p class="text-xs text-amber-800">${v.diff_from_baseline.summary} ${v.diff_from_baseline.deadline_change ? ' | Deadline: ' + v.diff_from_baseline.deadline_change : ''}</p>
+          <div class="space-y-1.5">
+            ${v.diff_from_baseline.changes.map(c => `
+              <div class="p-2 bg-white rounded border text-xs flex justify-between items-start gap-2">
+                <div><span class="uppercase font-bold px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 mr-1">${c.change_type}</span> <strong>${c.req_id}: ${c.title}</strong> — ${c.details}</div>
+                ${c.requires_extra_quote ? '<span class="shrink-0 bg-rose-600 text-white px-2 py-0.5 rounded text-[10px]">EXTRA QUOTE</span>' : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        diffCard.classList.add('hidden');
+      }
+
+      const feasMap = Object.fromEntries((v.feasibility || []).map(f => [f.req_id, f]));
+      document.getElementById('reqTable').innerHTML = v.requirements.map(r => {
+        const f = feasMap[r.req_id] || {};
+        return `
+          <div class="p-3 border rounded-lg bg-slate-50 space-y-1">
+            <div class="flex flex-wrap justify-between gap-2">
+              <span class="font-bold">${r.req_id}: ${r.title} <span class="text-slate-500 font-normal">(${r.priority} · ${r.status})</span></span>
+              <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-semibold">${f.classification || 'pending'}</span>
+            </div>
+            <p>${r.description}</p>
+            <p class="text-slate-500 italic">Source: ${r.source_passage}</p>
+            <p class="text-emerald-800"><strong>KB Feasibility:</strong> ${f.recommendation || ''}</p>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('estimateSummary').textContent =
+        `Total: ${v.total_low_hours}h Low / ${v.total_likely_hours}h Likely / ${v.total_high_hours}h High (~$${v.estimated_likely_cost_usd} @ $${v.hourly_rate_usd}/hr)`;
+
+      document.getElementById('estBody').innerHTML = v.estimates.map(t => `
+        <tr class="border-b">
+          <td class="p-2 font-medium">${t.task_id}: ${t.task_name}</td>
+          <td class="p-2 font-mono">${t.req_id}</td>
+          <td class="p-2">${t.category}</td>
+          <td class="p-2">${t.low_hours}h</td>
+          <td class="p-2 font-bold">${t.likely_hours}h</td>
+          <td class="p-2">${t.high_hours}h</td>
+          <td class="p-2 text-slate-600">${t.reasoning} (${t.assumptions})</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('scopeJson').textContent = JSON.stringify(v.scope_of_work, null, 2);
+      document.getElementById('proposalText').textContent = v.client_proposal_markdown;
+    }
+
+    async function approveCurrent() {
+      const reviewer = document.getElementById('reviewerInput').value.trim() || 'Senior Consultant';
+      const res = await fetch(`/api/projects/${currentProjectId}/versions/${currentVersion}/approve`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ reviewer_name: reviewer })
+      });
+      if (res.ok) {
+        const projState = await (await fetch('/api/projects')).json();
+        const latest = projState.projects[currentProjectId].versions.find(x => x.version === currentVersion);
+        renderVersion(currentProjectId, latest);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

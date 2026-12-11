@@ -1,0 +1,11 @@
+﻿MEETING TRANSCRIPT C — Follow-Up & Scope Revision (Continues Meeting A)
+Project: Metro Home Services Directory Upgrade
+Date: 2026-10-15 | Participants: Maya Lin (Consultant), David Ross (Client - Metro Home Services)
+
+[00:00:12] Maya Lin: Hi David, following up on our approved baseline scope from Monday for Metro Home Services. You mentioned a few updates?
+[00:00:28] David Ross: Yes, after talking with our marketing team, we want to make three changes. First, take out the AI natural-language search completely—we don't need it for phase one.
+[00:00:52] Maya Lin: Okay, removing the AI search requirement. What is the second change?
+[00:01:08] David Ross: Instead of AI search, we want a brand-new "Saved Searches & Weekly Email Alert" feature where homeowners can save their filter criteria and automatically get an email every Monday when new matching contractors join.
+[00:01:42] Maya Lin: That wasn't in our original baseline, so we'll flag that as an out-of-scope addition and estimate it separately. What else changed?
+[00:02:05] David Ross: For the mobile header, instead of a sticky header, we now want a collapsible slide-out filter drawer on mobile search results so users can filter without scrolling back up. Also, our ad agency moved the campaign launch up—we now need everything live by November 10th instead of November 20th.
+[00:02:45] Maya Lin: Moving the launch date up by 10 days while adding Saved Search Alerts is tight. I'll update the scope, highlight the baseline diffs and extra quote items, and send the revised proposal for approval.

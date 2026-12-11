@@ -1,0 +1,14 @@
+﻿MEETING TRANSCRIPT A — Initial Discovery Call
+Project: Metro Home Services Directory Upgrade
+Date: 2026-10-12 | Participants: Maya Lin (Consultant), David Ross (Client - Metro Home Services)
+
+[00:00:15] Maya Lin: Thanks for joining, David. Walk me through what you want to improve on your Brilliant Directories website.
+[00:00:32] David Ross: Sure. Right now we have about 2,400 home contractors listed, and homeowners tell us our search feels clunky. When someone types a zip code or city, they have to type the full name manually instead of getting dropdown suggestions.
+[00:01:05] Maya Lin: Got it—so Google Maps location autocomplete on the search bar. What else around search?
+[00:01:22] David Ross: We also want visitors to filter contractors by service category and sub-category, plus only show verified members who have uploaded a license badge. And honestly, maybe add some kind of AI search so people can type "my kitchen sink is leaking" and find a plumber.
+[00:02:04] Maya Lin: For the AI natural-language search, do you have a specific budget or existing tool in mind, or is that exploratory?
+[00:02:20] David Ross: Exploratory for now—definitely nice-to-have if it doesn't blow the budget. Our main priority is getting the location autocomplete and category filters live before our November 20th regional ad campaign.
+[00:02:55] Maya Lin: Understood—November 20th target launch. Any mobile issues?
+[00:03:10] David Ross: Yes, on mobile phones our header logo looks tiny and the main search box gets pushed below the fold. We want a cleaner sticky mobile header with the search bar immediately visible.
+[00:03:45] Maya Lin: One last thing—will your team provide the updated high-resolution logo and the list of contractor license categories?
+[00:04:02] David Ross: Yes, I will send the PNG logo and spreadsheet of categories by Friday this week.

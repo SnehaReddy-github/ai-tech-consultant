@@ -1,0 +1,21 @@
+case_id,model,assertion,passed,pipeline_latency_ms,pipeline_cost_usd
+SC-01,openai/gpt-oss-120b,Meeting A extracts >=3 requirements,True,27760,0.0
+SC-02,openai/gpt-oss-120b,Meeting A checks feasibility for every req,True,27760,0.0
+SC-03,openai/gpt-oss-120b,Meeting A generates >=3 task estimates,True,27760,0.0
+SC-04,openai/gpt-oss-120b,Meeting A Low <= Likely <= High hours,True,27760,0.0
+SC-05,openai/gpt-oss-120b,Meeting A includes acceptance criteria,True,27760,0.0
+SC-06,openai/gpt-oss-120b,Meeting A includes client responsibilities,True,27760,0.0
+SC-07,openai/gpt-oss-120b,Meeting A generates non-empty proposal,True,27760,0.0
+SC-08,openai/gpt-oss-120b,Meeting B extracts >=3 requirements,True,113612,0.0
+SC-09,openai/gpt-oss-120b,Meeting B identifies Stripe/Slack/VAT feasibility,True,113612,0.0
+SC-10,openai/gpt-oss-120b,Meeting B captures open questions/risks,True,113612,0.0
+SC-11,openai/gpt-oss-120b,Meeting B Low <= Likely <= High hours,True,113612,0.0
+SC-12,openai/gpt-oss-120b,Meeting B proposal blocks auto-send (approved=False),True,113612,0.0
+SC-13,openai/gpt-oss-120b,Meeting C produces diff_from_baseline,True,144843,0.0
+SC-14,openai/gpt-oss-120b,Meeting C detects >=2 scope changes,True,144843,0.0
+SC-15,openai/gpt-oss-120b,Meeting C flags removed AI search,True,144843,0.0
+SC-16,openai/gpt-oss-120b,Meeting C flags added/out_of_scope Saved Search,True,144843,0.0
+SC-17,openai/gpt-oss-120b,Meeting C flags extra quote needed,True,144843,0.0
+SC-18,openai/gpt-oss-120b,Meeting C captures Nov 10 deadline shift,False,144843,0.0
+SC-19,openai/gpt-oss-120b,Meeting C requires fresh human approval,True,144843,0.0
+SC-20,openai/gpt-oss-120b,All requirements preserve source_passage,True,144843,0.0

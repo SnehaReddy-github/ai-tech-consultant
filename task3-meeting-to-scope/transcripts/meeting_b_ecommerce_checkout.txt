@@ -1,0 +1,14 @@
+﻿MEETING TRANSCRIPT B — E-Commerce & Billing Workflow Scoping
+Project: Nordic Gear Supplier Portal
+Date: 2026-10-13 | Participants: Maya Lin (Consultant), Henrik Lindqvist (Client - Nordic Gear)
+
+[00:00:10] Maya Lin: Hi Henrik, let's review the checkout and billing changes you mentioned over email.
+[00:00:25] Henrik Lindqvist: We are switching our supplier memberships from free listings to paid monthly and annual subscriptions using Stripe. We need automatic recurring billing and immediate profile activation once payment succeeds.
+[00:01:02] Maya Lin: Are you planning to offer promo codes or a 14-day free trial at launch?
+[00:01:18] Henrik Lindqvist: Yes, a 14-day free trial on the annual plan, plus a 20% launch discount code for our first 100 suppliers.
+[00:01:48] Maya Lin: What about notifications after checkout?
+[00:02:05] Henrik Lindqvist: Two things: first, send a branded welcome email automatically when a supplier signs up; second, we want an automated Slack message posted to our internal #new-suppliers channel every time someone pays for an annual plan.
+[00:02:40] Maya Lin: Does Brilliant Directories have a native Slack integration, or would that require a webhook/Zapier or custom script?
+[00:02:55] Henrik Lindqvist: Not sure—please check what the platform supports out of the box versus what needs custom development. Also, our enterprise buyers in Sweden need downloadable VAT-compliant PDF invoices with custom sequential invoice numbers.
+[00:03:35] Maya Lin: Noted. Do you already have your live Stripe account verified and your Swedish VAT tax rules documented?
+[00:03:50] Henrik Lindqvist: Stripe is verified, and our accountant will send the exact VAT invoice fields next Tuesday. Target go-live is December 5th.
